@@ -1,0 +1,17 @@
+services:
+  signal:
+    build:
+      context: .
+    image: astra-signal-bot:local
+    init: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 20s
+    env_file:
+      - .env
+    volumes:
+      - signal-data:/app/data
+
+volumes:
+  signal-data:

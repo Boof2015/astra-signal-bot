@@ -5,7 +5,7 @@ import type { Track } from './track.js'
 const TYPE_IT = 'You can still share it by typing the name into the `search` box of `/song`.'
 
 export function describe(track: Track | null, activities: readonly GatewayActivity[], capture: string | null): string {
-  const saved = capture ? `\n-# Raw data saved to captures/${capture}` : ''
+  const saved = capture ? `\n-# Raw data saved to data/captures/${capture}` : ''
   if (track) {
     const time = track.positionSec === null
       ? null

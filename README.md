@@ -6,7 +6,7 @@ A Discord bot for sharing music between people on different players and services
 
 To share what someone else is playing, use the command's `user` box, or right-click them and choose **Apps > Share their song**. The card says who shared it. Anyone can turn this off for themselves with `/sharing`. The bot keeps the user IDs of people who did in `data/opted-out.json`, so back that file up if you move the bot.
 
-`/capture` is for adding more players. It privately shows what Discord tells the bot about your music and saves the raw data to `captures/`. Only people with Manage Server can see it.
+`/capture` is for adding more players. It privately shows what Discord tells the bot about your music and saves the raw data to `data/captures/`. Only people with Manage Server can see it.
 
 ## Setup
 
@@ -19,7 +19,7 @@ The player needs to be sending to Discord. In Astra, turn on Discord Rich Presen
 
 ## Settings
 
-`STRIP_COLOR` in `.env` sets the color behind the Signal. The bot refuses colors too dark to scan.
+`STRIP_COLOR` in `.env` sets the color behind the Signal, for example `STRIP_COLOR="#ff5a5f"`. Keep the quotes, because `#` starts a comment in that file. The bot refuses colors too dark to scan.
 
 ## Lookups
 
@@ -28,3 +28,40 @@ The `search` box uses Deezer's public API, and sends it what the person types. T
 ## Captures
 
 Only the person running `/capture` is captured. Their user ID, Discord session and custom status are left out, and Git ignores the folder.
+
+## Deploy with Docker
+
+The server needs Docker Engine with the Compose plugin. The bot only makes outgoing connections, so there are no ports to open.
+
+1. Put this repository on the server, then run `cp .env.example .env` in it and fill in the token and server ID.
+2. Stop any other copy of the bot. Two copies would both try to answer every command.
+3. Start it:
+
+```sh
+docker compose up -d --build
+docker compose logs -f
+```
+
+It's running once the log says `Ready`. It starts again by itself after a crash or reboot, unless you stopped it.
+
+To update:
+
+```sh
+git pull --ff-only
+docker compose up -d --build
+```
+
+Opt-outs and captures live in the `signal-data` volume, which survives updates. `docker compose down -v` deletes it, and everyone's opt-out with it.
+
+To bring opt-outs over from another copy, put its `opted-out.json` on the server and run:
+
+```sh
+docker compose cp opted-out.json signal:/app/data/opted-out.json
+docker compose restart
+```
+
+To copy captures off the server:
+
+```sh
+docker compose cp signal:/app/data/captures ./captures
+```

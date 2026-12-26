@@ -4,6 +4,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
+import { parseEnv } from 'node:util'
 import type { GatewayActivity } from 'discord.js'
 import { saveCapture } from '../src/capture.js'
 import { loadConfig } from '../src/config.js'
@@ -50,6 +51,12 @@ test('rejects an incomplete setup', () => {
   const valid = { DISCORD_TOKEN: 'x', DISCORD_GUILD_ID: USER }
   assert.deepEqual(loadConfig(valid), { token: 'x', guildId: USER, stripColor: '#5c606b' })
   assert.equal(loadConfig({ ...valid, STRIP_COLOR: '#ff5a5f' }).stripColor, '#ff5a5f')
+  assert.equal(loadConfig({ ...valid, STRIP_COLOR: 'ff5a5f' }).stripColor, '#ff5a5f')
   assert.throws(() => loadConfig({ ...valid, STRIP_COLOR: 'red' }), /must look like/)
   assert.throws(() => loadConfig({ ...valid, STRIP_COLOR: '#202225' }), /too dark/)
+})
+
+test('the example settings keep their color when read from a file', async () => {
+  const example = parseEnv(await readFile('.env.example', 'utf8'))
+  assert.equal(example.STRIP_COLOR, '#5c606b')
 })

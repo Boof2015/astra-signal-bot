@@ -178,7 +178,7 @@ async function shareOwnOrSearch(interaction: CommandInteraction, text?: string):
 async function capture(interaction: ChatInputCommandInteraction): Promise<void> {
   const activities = presences.get(interaction.user.id)
   const track = findTrack(activities)
-  const name = await saveCapture('captures', activities, track, interaction.user.id)
+  const name = await saveCapture('data/captures', activities, track, interaction.user.id)
   await interaction.reply({ content: describe(track, activities, name), flags: MessageFlags.Ephemeral })
 }
 
@@ -194,7 +194,7 @@ client.once(Events.ClientReady, (ready) => {
     registerCommands().catch((error: unknown) => console.error('Could not register the commands.', error))
     return
   }
-  console.info("The bot isn't in your test server yet. Add it here:")
+  console.info("The bot isn't in your server yet. Add it here:")
   console.info(ready.generateInvite({ scopes: [OAuth2Scopes.Bot, OAuth2Scopes.ApplicationsCommands] }))
 })
 
