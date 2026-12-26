@@ -88,10 +88,28 @@ async function songCard(song: Song, heading: string, footer: string, stripColor:
   }
 }
 
-export function songMessage(track: Track, listener: string, stripColor: string, sharedBy: string | null = null) {
+export interface SharedBy {
+  name: string
+  botIsHere: boolean
+}
+
+export async function songMessage(
+  track: Track,
+  listener: string,
+  stripColor: string,
+  sharedBy: SharedBy | null = null,
+) {
   const footer = [timeLine(track), track.player].filter(Boolean).join(' · ')
-  const heading = `${plain(listener)} is listening to${sharedBy ? ` · shared by ${plain(sharedBy)}` : ''}`
-  return songCard(track, heading, footer, stripColor)
+  const heading = `${plain(listener)} is listening to${sharedBy ? ` · shared by ${plain(sharedBy.name)}` : ''}`
+  const message = await songCard(track, heading, footer, stripColor)
+  if (sharedBy) {
+    // The listener didn't post this and may never have heard of the command.
+    const where = sharedBy.botIsHere ? '' : ' in a server with this bot'
+    message.components[0]!.addTextDisplayComponents(
+      new TextDisplayBuilder().setContent(`-# Don't want this? Use \`/sharing\`${where}`),
+    )
+  }
+  return message
 }
 
 export function sharedMessage(song: Song, sharer: string, stripColor: string, request?: typeof fetch) {

@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
+import { EventEmitter } from 'node:events'
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { describeOther } from '../src/describe.js'
+import { PresenceStore } from '../src/presenceStore.js'
+import { activitiesToShare } from '../src/shareRules.js'
 import { OptOuts } from '../src/optOuts.js'
 import { songMessage } from '../src/songMessage.js'
 import type { Track } from '../src/track.js'
@@ -59,13 +62,35 @@ test('the card names the listener and whoever shared it', async () => {
     title: 'CMYK', artists: ['Moe Shop'], album: null, artworkUrl: null, durationSec: 235, spotifyTrackId: null,
     player: 'Spotify', state: 'playing', positionSec: 10,
   }
-  const text = async (sharedBy?: string): Promise<string> =>
+  const text = async (sharedBy?: { name: string; botIsHere: boolean }): Promise<string> =>
     JSON.stringify((await songMessage(track, 'theo', '#5c606b', sharedBy)).components[0]!.toJSON())
-  assert.match(await text('mira'), /-# theo is listening to · shared by mira\\n/)
+  assert.match(await text({ name: 'mira', botIsHere: true }), /-# theo is listening to · shared by mira\\n/)
   assert.match(await text(), /-# theo is listening to\\n/)
+  // Only the person who didn't post it themselves needs the way out.
+  assert.match(await text({ name: 'mira', botIsHere: true }), /-# Don't want this\? Use `\/sharing`"/)
+  assert.match(await text({ name: 'mira', botIsHere: false }), /-# Don't want this\? Use `\/sharing` in a server with this bot"/)
+  assert.doesNotMatch(await text(), /sharing/)
 })
 
 test('reveals nothing else about someone who cannot be shared', () => {
-  assert.equal(describeOther('theo', true), '**theo** has turned off sharing by other people.')
-  assert.match(describeOther('theo', false), /isn't showing me any music I can read for \*\*theo\*\*/)
+  assert.equal(describeOther('theo', 'opted out'), '**theo** has turned off sharing by other people.')
+  assert.match(describeOther('theo', 'no music'), /isn't showing me any music I can read for \*\*theo\*\*/)
+  assert.match(describeOther('theo', 'not a member'), /doesn't seem to be in this server/)
+})
+
+test("shares someone else's music only in a server they are in", () => {
+  const gateway = new EventEmitter()
+  const store = new PresenceStore(gateway)
+  const playing = [{ name: 'Spotify', type: 2 }]
+  gateway.emit('PRESENCE_UPDATE', { guild_id: 'astra', user: { id: 'theo' }, activities: playing })
+  gateway.emit('GUILD_CREATE', { id: 'hidden', presences: [] })
+  const share = (guildId: string | null, botIsHere: boolean, personIsHere: boolean): unknown =>
+    activitiesToShare(store, { guildId, botIsHere, personIsHere }, 'theo')
+
+  assert.deepEqual(share('astra', true, true), playing)
+  assert.deepEqual(share('elsewhere', false, true), playing)
+  assert.equal(share('elsewhere', false, false), 'not a member')
+  assert.equal(share(null, false, false), 'not a server')
+  // The bot is here and Discord shows nothing, so activity from another server must not leak in.
+  assert.deepEqual(share('hidden', true, true), [])
 })

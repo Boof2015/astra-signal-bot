@@ -1,12 +1,13 @@
 import {
   ApplicationCommandType,
+  ApplicationIntegrationType,
   Client,
   ContextMenuCommandBuilder,
   Events,
   GatewayIntentBits,
   GuildMember,
+  InteractionContextType,
   MessageFlags,
-  OAuth2Scopes,
   PermissionFlagsBits,
   SlashCommandBuilder,
   type AutocompleteInteraction,
@@ -21,6 +22,7 @@ import { describe, describeOther } from './describe.js'
 import { fillGaps, findSong, suggest } from './lookup.js'
 import { OptOuts } from './optOuts.js'
 import { PresenceStore } from './presenceStore.js'
+import { activitiesToShare } from './shareRules.js'
 import { isMoreButton, moreMessage, notFoundMessage, sharedMessage, songMessage } from './songMessage.js'
 import { findTrack, type Song } from './track.js'
 
@@ -45,11 +47,16 @@ try {
 }
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildPresences], allowedMentions: { parse: [] } })
-const presences = new PresenceStore(client.ws, config.guildId)
+const presences = new PresenceStore(client.ws)
 const SHARE_MENU = 'Share their song'
+// Works in servers with the bot, and anywhere at all for people who add the app to their account.
+const EVERYWHERE = [ApplicationIntegrationType.GuildInstall, ApplicationIntegrationType.UserInstall]
+const ANY_CHAT = [InteractionContextType.Guild, InteractionContextType.BotDM, InteractionContextType.PrivateChannel]
 const commands = [
   new SlashCommandBuilder()
     .setName('song')
+    .setIntegrationTypes(EVERYWHERE)
+    .setContexts(ANY_CHAT)
     .setDescription("Share what you're listening to, or any song you search for")
     .addStringOption((option) => option
       .setName('search')
@@ -61,24 +68,42 @@ const commands = [
       .setDescription('Share what this person is playing instead')),
   new ContextMenuCommandBuilder()
     .setName(SHARE_MENU)
+    .setIntegrationTypes(EVERYWHERE)
+    .setContexts(InteractionContextType.Guild)
     .setType(ApplicationCommandType.User),
   new SlashCommandBuilder()
     .setName('sharing')
+    .setIntegrationTypes(EVERYWHERE)
+    .setContexts(ANY_CHAT)
     .setDescription("Choose whether other people can share what you're playing")
     .addStringOption((option) => option
       .setName('others')
       .setDescription('Your own /song always works')
       .setRequired(true)
       .addChoices({ name: 'Allow others to share my music', value: 'allow' }, { name: "Don't allow it", value: 'block' })),
+].map((command) => command.toJSON())
+
+// Saves files on the bot's own computer, so it only exists in the home server.
+const homeCommands = [
   new SlashCommandBuilder()
     .setName('capture')
     .setDescription('Testing: privately show and save what Discord tells the bot about your music')
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
-].map((command) => command.toJSON())
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .toJSON(),
+]
 
 async function registerCommands(): Promise<void> {
-  await client.application!.commands.set(commands, config.guildId)
-  console.info('Ready. Play something, then run /song in your server.')
+  try {
+    await client.application!.commands.set(commands)
+  } catch (error) {
+    console.error('Discord refused the commands. Check that User Install and Guild Install are both on: Developer Portal > your application > Installation.', error)
+    return
+  }
+  console.info('Ready. Play something, then run /song.')
+}
+
+async function registerHomeCommands(guildId: string): Promise<void> {
+  await client.application!.commands.set(homeCommands, guildId)
 }
 
 function displayName(interaction: CommandInteraction): string {
@@ -118,17 +143,31 @@ async function suggestSongs(interaction: AutocompleteInteraction): Promise<void>
   }
 }
 
-async function shareOther(interaction: CommandInteraction, user: User, member: unknown): Promise<void> {
-  const name = member instanceof GuildMember ? member.displayName : user.displayName
+async function shareOther(
+  interaction: CommandInteraction,
+  user: User,
+  member: GuildMember | { nick?: string | null } | null,
+): Promise<void> {
+  const name = member instanceof GuildMember ? member.displayName : member?.nick ?? user.displayName
   const optedOut = optOuts.has(user.id)
-  const track = optedOut ? null : findTrack(presences.get(user.id))
+  const botIsHere = interaction.inCachedGuild()
+  const activities = activitiesToShare(
+    presences,
+    { guildId: interaction.guildId, botIsHere, personIsHere: member !== null },
+    user.id,
+  )
+  const track = optedOut || typeof activities === 'string' ? null : findTrack(activities)
   if (!track) {
-    await interaction.reply({ content: describeOther(name, optedOut), flags: MessageFlags.Ephemeral })
+    const reason = typeof activities === 'string' ? activities : botIsHere ? 'no music' : 'maybe unseen'
+    await interaction.reply({
+      content: describeOther(name, optedOut ? 'opted out' : reason),
+      flags: MessageFlags.Ephemeral,
+    })
     return
   }
   await interaction.deferReply()
   await interaction.editReply(
-    await songMessage(await fillGaps(track), name, config.stripColor, displayName(interaction)),
+    await songMessage(await fillGaps(track), name, config.stripColor, { name: displayName(interaction), botIsHere }),
   )
 }
 
@@ -165,10 +204,10 @@ async function shareOwnOrSearch(interaction: CommandInteraction, text?: string):
     await shareSearch(interaction, text)
     return
   }
-  const activities = presences.get(interaction.user.id)
+  const activities = presences.anywhere(interaction.user.id)
   const track = findTrack(activities)
   if (!track) {
-    await interaction.reply({ content: describe(null, activities, null), flags: MessageFlags.Ephemeral })
+    await interaction.reply({ content: describe(null, activities, null, interaction.inCachedGuild()), flags: MessageFlags.Ephemeral })
     return
   }
   await interaction.deferReply()
@@ -176,7 +215,7 @@ async function shareOwnOrSearch(interaction: CommandInteraction, text?: string):
 }
 
 async function capture(interaction: ChatInputCommandInteraction): Promise<void> {
-  const activities = presences.get(interaction.user.id)
+  const activities = presences.anywhere(interaction.user.id)
   const track = findTrack(activities)
   const name = await saveCapture('data/captures', activities, track, interaction.user.id)
   await interaction.reply({ content: describe(track, activities, name), flags: MessageFlags.Ephemeral })
@@ -188,19 +227,22 @@ async function showMore(interaction: ButtonInteraction): Promise<void> {
   await interaction.reply(moreMessage(interaction.customId, urls))
 }
 
+function reportHomeError(error: unknown): void {
+  console.error('Could not register /capture in the home server.', error)
+}
+
 client.once(Events.ClientReady, (ready) => {
-  console.info(`Connected as ${ready.user.tag}.`)
-  if (ready.guilds.cache.has(config.guildId)) {
-    registerCommands().catch((error: unknown) => console.error('Could not register the commands.', error))
-    return
-  }
-  console.info("The bot isn't in your server yet. Add it here:")
-  console.info(ready.generateInvite({ scopes: [OAuth2Scopes.Bot, OAuth2Scopes.ApplicationsCommands] }))
+  const { homeGuildId } = config
+  const install = `https://discord.com/oauth2/authorize?client_id=${ready.application.id}`
+  console.info(`Connected as ${ready.user.tag}, in ${ready.guilds.cache.size} server(s).`)
+  console.info(`Add it to a server:     ${install}&integration_type=0&scope=bot+applications.commands`)
+  console.info(`Add it to your account: ${install}&integration_type=1&scope=applications.commands`)
+  void registerCommands()
+  if (homeGuildId && ready.guilds.cache.has(homeGuildId)) registerHomeCommands(homeGuildId).catch(reportHomeError)
 })
 
 client.on(Events.GuildCreate, (guild) => {
-  if (guild.id !== config.guildId) return
-  registerCommands().catch((error: unknown) => console.error('Could not register the commands.', error))
+  if (guild.id === config.homeGuildId) registerHomeCommands(guild.id).catch(reportHomeError)
 })
 
 client.on(Events.InteractionCreate, async (interaction) => {

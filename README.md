@@ -4,16 +4,28 @@ A Discord bot for sharing music between people on different players and services
 
 `/song` posts a card for what you're playing, with links to other services and a scannable Astra Signal. It reads your Discord status, so nobody has to link an account. It supports Astra and Spotify so far. To share anything else, type a name into the command's `search` box and pick a suggestion.
 
-To share what someone else is playing, use the command's `user` box, or right-click them and choose **Apps > Share their song**. The card says who shared it. Anyone can turn this off for themselves with `/sharing`. The bot keeps the user IDs of people who did in `data/opted-out.json`, so back that file up if you move the bot.
+To share what someone else is playing, use the command's `user` box, or right-click them and choose **Apps > Share their song**. The card says who shared it and how to turn this off, which anyone can do for themselves with `/sharing`. That applies in every server. The bot keeps the user IDs of people who did in `data/opted-out.json`, so back that file up if you move the bot.
 
-`/capture` is for adding more players. It privately shows what Discord tells the bot about your music and saves the raw data to `data/captures/`. Only people with Manage Server can see it.
+`/capture` is for adding more players. It privately shows what Discord tells the bot about your music and saves the raw data to `data/captures/`. It only exists in the server set as `DISCORD_GUILD_ID`, for people with Manage Server.
+
+## Where it works
+
+The bot can be added to servers, to someone's own account, or both. Adding it to an account makes the commands available in every server and DM that person is in.
+
+| | Server with the bot | Anywhere else |
+| --- | --- | --- |
+| `/song` with a search | Yes | Yes |
+| `/song` for your own music | Yes | Only if you share at least one server with the bot |
+| Someone else's music | Yes | Only in servers they're in, and only if they share a server with the bot |
+
+Discord only tells the bot what people are playing in servers it has been added to. Someone else's music is only ever shared in a server they're in, never in DMs. Where the bot isn't in that server, it can't tell if they hide their activity there, so `/sharing` is how they turn it off.
 
 ## Setup
 
 1. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications).
-2. On its **Bot** page, turn on **Presence Intent** and copy the bot token.
-3. Run `npm install`, then `cp .env.example .env`, and fill in the token and your server's ID.
-4. Run `npm start`. The first time, it prints a link for adding the bot to your server.
+2. On its **Bot** page, turn on **Presence Intent** and copy the bot token. On its **Installation** page, turn on both **User Install** and **Guild Install**.
+3. Run `npm install`, then `cp .env.example .env`, and fill in the token. Your server's ID is optional and only adds `/capture` there.
+4. Run `npm start`. It prints links for adding the bot to a server or to your account.
 
 The player needs to be sending to Discord. In Astra, turn on Discord Rich Presence, which is off by default. For Spotify, connect it under **Connections** in Discord and turn on **Display Spotify as your status**.
 
