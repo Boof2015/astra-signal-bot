@@ -4,5 +4,6 @@ dist/
 .env.*
 !.env.example
 captures/
+data/
 *.log
 .DS_Store

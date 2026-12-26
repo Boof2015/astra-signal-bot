@@ -1,7 +1,10 @@
 import {
+  ApplicationCommandType,
   Client,
+  ContextMenuCommandBuilder,
   Events,
   GatewayIntentBits,
+  GuildMember,
   MessageFlags,
   OAuth2Scopes,
   PermissionFlagsBits,
@@ -9,11 +12,14 @@ import {
   type AutocompleteInteraction,
   type ButtonInteraction,
   type ChatInputCommandInteraction,
+  type CommandInteraction,
+  type User,
 } from 'discord.js'
 import { saveCapture } from './capture.js'
 import { loadConfig } from './config.js'
-import { describe } from './describe.js'
+import { describe, describeOther } from './describe.js'
 import { fillGaps, findSong, suggest } from './lookup.js'
+import { OptOuts } from './optOuts.js'
 import { PresenceStore } from './presenceStore.js'
 import { isMoreButton, moreMessage, notFoundMessage, sharedMessage, songMessage } from './songMessage.js'
 import { findTrack, type Song } from './track.js'
@@ -30,14 +36,17 @@ function fail(message: string): never {
 }
 
 let config: ReturnType<typeof loadConfig>
+let optOuts: OptOuts
 try {
   config = loadConfig()
+  optOuts = await OptOuts.open('data/opted-out.json')
 } catch (error) {
   fail((error as Error).message)
 }
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildPresences], allowedMentions: { parse: [] } })
 const presences = new PresenceStore(client.ws, config.guildId)
+const SHARE_MENU = 'Share their song'
 const commands = [
   new SlashCommandBuilder()
     .setName('song')
@@ -46,7 +55,21 @@ const commands = [
       .setName('search')
       .setDescription('Song and artist. Leave empty to share what you are playing')
       .setMaxLength(200)
-      .setAutocomplete(true)),
+      .setAutocomplete(true))
+    .addUserOption((option) => option
+      .setName('user')
+      .setDescription('Share what this person is playing instead')),
+  new ContextMenuCommandBuilder()
+    .setName(SHARE_MENU)
+    .setType(ApplicationCommandType.User),
+  new SlashCommandBuilder()
+    .setName('sharing')
+    .setDescription("Choose whether other people can share what you're playing")
+    .addStringOption((option) => option
+      .setName('others')
+      .setDescription('Your own /song always works')
+      .setRequired(true)
+      .addChoices({ name: 'Allow others to share my music', value: 'allow' }, { name: "Don't allow it", value: 'block' })),
   new SlashCommandBuilder()
     .setName('capture')
     .setDescription('Testing: privately show and save what Discord tells the bot about your music')
@@ -58,11 +81,11 @@ async function registerCommands(): Promise<void> {
   console.info('Ready. Play something, then run /song in your server.')
 }
 
-function displayName(interaction: ChatInputCommandInteraction): string {
+function displayName(interaction: CommandInteraction): string {
   return interaction.inCachedGuild() ? interaction.member.displayName : interaction.user.displayName
 }
 
-async function shareSearch(interaction: ChatInputCommandInteraction, text: string): Promise<void> {
+async function shareSearch(interaction: CommandInteraction, text: string): Promise<void> {
   if (/^(https?:\/\/|spotify:|astra:)/i.test(text)) {
     await interaction.reply({
       content: "I can't read links yet. Type the song and artist instead.",
@@ -95,8 +118,49 @@ async function suggestSongs(interaction: AutocompleteInteraction): Promise<void>
   }
 }
 
+async function shareOther(interaction: CommandInteraction, user: User, member: unknown): Promise<void> {
+  const name = member instanceof GuildMember ? member.displayName : user.displayName
+  const optedOut = optOuts.has(user.id)
+  const track = optedOut ? null : findTrack(presences.get(user.id))
+  if (!track) {
+    await interaction.reply({ content: describeOther(name, optedOut), flags: MessageFlags.Ephemeral })
+    return
+  }
+  await interaction.deferReply()
+  await interaction.editReply(
+    await songMessage(await fillGaps(track), name, config.stripColor, displayName(interaction)),
+  )
+}
+
+async function changeSharing(interaction: ChatInputCommandInteraction): Promise<void> {
+  const blocked = interaction.options.getString('others', true) === 'block'
+  await optOuts.set(interaction.user.id, blocked)
+  await interaction.reply({
+    content: blocked
+      ? "Done. Other people can't share what you're playing anymore. Cards already posted stay where they are, and your own `/song` still works."
+      : "Done. Other people can share what you're playing. You can change this with `/sharing` any time.",
+    flags: MessageFlags.Ephemeral,
+  })
+}
+
 async function shareSong(interaction: ChatInputCommandInteraction): Promise<void> {
   const text = interaction.options.getString('search')?.trim()
+  const user = interaction.options.getUser('user')
+  if (text && user) {
+    await interaction.reply({
+      content: 'Pick either a song to search for or a person, not both.',
+      flags: MessageFlags.Ephemeral,
+    })
+    return
+  }
+  if (user && user.id !== interaction.user.id) {
+    await shareOther(interaction, user, interaction.options.getMember('user'))
+    return
+  }
+  await shareOwnOrSearch(interaction, text)
+}
+
+async function shareOwnOrSearch(interaction: CommandInteraction, text?: string): Promise<void> {
   if (text) {
     await shareSearch(interaction, text)
     return
@@ -143,6 +207,10 @@ client.on(Events.InteractionCreate, async (interaction) => {
   try {
     if (interaction.isAutocomplete()) await suggestSongs(interaction)
     else if (interaction.isChatInputCommand() && interaction.commandName === 'song') await shareSong(interaction)
+    else if (interaction.isUserContextMenuCommand() && interaction.commandName === SHARE_MENU) {
+      if (interaction.targetId === interaction.user.id) await shareOwnOrSearch(interaction)
+      else await shareOther(interaction, interaction.targetUser, interaction.targetMember)
+    } else if (interaction.isChatInputCommand() && interaction.commandName === 'sharing') await changeSharing(interaction)
     else if (interaction.isChatInputCommand() && interaction.commandName === 'capture') await capture(interaction)
     else if (interaction.isButton() && isMoreButton(interaction.customId)) await showMore(interaction)
   } catch (error) {

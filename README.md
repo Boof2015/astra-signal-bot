@@ -4,6 +4,8 @@ A Discord bot for sharing music between people on different players and services
 
 `/song` posts a card for what you're playing, with links to other services and a scannable Astra Signal. It reads your Discord status, so nobody has to link an account. It supports Astra and Spotify so far. To share anything else, type a name into the command's `search` box and pick a suggestion.
 
+To share what someone else is playing, use the command's `user` box, or right-click them and choose **Apps > Share their song**. The card says who shared it. Anyone can turn this off for themselves with `/sharing`. The bot keeps the user IDs of people who did in `data/opted-out.json`, so back that file up if you move the bot.
+
 `/capture` is for adding more players. It privately shows what Discord tells the bot about your music and saves the raw data to `captures/`. Only people with Manage Server can see it.
 
 ## Setup

@@ -88,9 +88,10 @@ async function songCard(song: Song, heading: string, footer: string, stripColor:
   }
 }
 
-export function songMessage(track: Track, listener: string, stripColor: string, request?: typeof fetch) {
+export function songMessage(track: Track, listener: string, stripColor: string, sharedBy: string | null = null) {
   const footer = [timeLine(track), track.player].filter(Boolean).join(' · ')
-  return songCard(track, `${plain(listener)} is listening to`, footer, stripColor, request)
+  const heading = `${plain(listener)} is listening to${sharedBy ? ` · shared by ${plain(sharedBy)}` : ''}`
+  return songCard(track, heading, footer, stripColor)
 }
 
 export function sharedMessage(song: Song, sharer: string, stripColor: string, request?: typeof fetch) {

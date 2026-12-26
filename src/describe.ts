@@ -36,3 +36,10 @@ export function describe(track: Track | null, activities: readonly GatewayActivi
     TYPE_IT,
   ].join('\n')
 }
+
+/** Says no more than that about someone else, even if Discord shows them doing something. */
+export function describeOther(name: string, optedOut: boolean): string {
+  return optedOut
+    ? `**${plain(name)}** has turned off sharing by other people.`
+    : `Discord isn't showing me any music I can read for **${plain(name)}** right now.`
+}
