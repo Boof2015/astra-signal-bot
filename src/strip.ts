@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { encodeSignal, rasterizeSignal, type SignalLayout } from '@boof2015/astra-signal'
 import { PNG } from 'pngjs'
-import type { Track } from './track.js'
+import type { Song } from './track.js'
 
 // Sizes are in Signal modules. The canvas fits the largest Signal, so every strip is the same shape.
 const SCALE = 6
@@ -31,14 +31,14 @@ export function contrastWithInk(color: string): number {
 }
 
 /** Drops the last artists before letting the encoder shorten a title that would otherwise fit. */
-export function signalFor(track: Track): SignalLayout {
-  const durationSec = track.durationSec ?? 0
-  for (let count = track.artists.length; count > 0; count--) {
-    const artist = track.artists.slice(0, count).join(', ')
-    const layout = encodeSignal({ artist, title: track.title, durationSec })
-    if (layout.payload.artist === artist && layout.payload.title === track.title) return layout
+export function signalFor(song: Song): SignalLayout {
+  const durationSec = song.durationSec ?? 0
+  for (let count = song.artists.length; count > 0; count--) {
+    const artist = song.artists.slice(0, count).join(', ')
+    const layout = encodeSignal({ artist, title: song.title, durationSec })
+    if (layout.payload.artist === artist && layout.payload.title === song.title) return layout
   }
-  return encodeSignal({ artist: track.artists[0] ?? '', title: track.title, durationSec })
+  return encodeSignal({ artist: song.artists[0] ?? '', title: song.title, durationSec })
 }
 
 export function renderStrip(layout: SignalLayout, color: string): Buffer {

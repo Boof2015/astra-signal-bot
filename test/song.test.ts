@@ -26,7 +26,7 @@ const long: Track = {
   ...paused, title: '長い曲名'.repeat(32), artists: ['とても長いアーティスト名'.repeat(8)], album: null, artworkUrl: null,
 }
 
-function buttons(message: ReturnType<typeof songMessage>): any[] {
+function buttons(message: Awaited<ReturnType<typeof songMessage>>): any[] {
   const card = message.components[0]!.toJSON()
   return (card.components.find((component) => component.type === 1) as any).components
 }
@@ -49,8 +49,8 @@ test('drops extra artists from the Signal before shortening the title', () => {
   assert.match(signal.payload.artist, /^Moe Shop/)
 })
 
-test('builds the card for a Spotify song with the exact track link', () => {
-  const message = songMessage(spotify, 'mira', GREY)
+test('builds the card for a Spotify song with the exact track link', async () => {
+  const message = await songMessage(spotify, 'mira', GREY)
   const card = message.components[0]!.toJSON()
   assert.deepEqual(card.components.map((component) => component.type), [9, 12, 1])
   const section = card.components[0] as any
@@ -65,14 +65,14 @@ test('builds the card for a Spotify song with the exact track link', () => {
   assert.equal(buttons(message)[0].url, 'https://open.spotify.com/track/4uEOvleYfVKdpkJhi1RM1j')
 })
 
-test('says when a song is paused and searches Spotify without a track ID', () => {
-  const message = songMessage(paused, 'mira', GREY)
+test('says when a song is paused and searches Spotify without a track ID', async () => {
+  const message = await songMessage(paused, 'mira', GREY)
   assert.match(JSON.stringify(message.components[0]!.toJSON()), /-# Paused · Astra/)
   assert.equal(buttons(message)[0].url, 'https://open.spotify.com/search/wrong%20type%20oniryuichi%2C%20Tanger')
 })
 
-test('still makes a valid card for very long names without a cover', () => {
-  const message = songMessage(long, 'mira', GREY)
+test('still makes a valid card for very long names without a cover', async () => {
+  const message = await songMessage(long, 'mira', GREY)
   assert.equal(message.components[0]!.toJSON().components[0]!.type, 10)
   for (const button of buttons(message)) {
     if (button.url) assert.ok(button.url.length <= 512)
@@ -81,8 +81,8 @@ test('still makes a valid card for very long names without a cover', () => {
   assert.ok(moreLinks(searchQuery(long)).every(({ url }) => url.length <= 512))
 })
 
-test('More opens the other services and the Signal for that card', () => {
-  const [, , youtube, more] = buttons(songMessage(spotify, 'mira', GREY))
+test('More opens the other services and the Signal for that card', async () => {
+  const [, , youtube, more] = buttons(await songMessage(spotify, 'mira', GREY))
   assert.ok(isMoreButton(more.custom_id))
   const reply = JSON.parse(JSON.stringify(moreMessage(more.custom_id, [youtube.url])))
   assert.equal(reply.components[0].components[0].url, 'https://tidal.com/search?q=CMYK%20Moe%20Shop')

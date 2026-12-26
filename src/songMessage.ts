@@ -13,9 +13,10 @@ import {
   ThumbnailBuilder,
 } from 'discord.js'
 import { encodeSignalLink } from '@boof2015/astra-signal'
+import { downloadCover, isDeezerCover } from './deezer.js'
 import { mainLinks, moreLinks, type ServiceLink } from './links.js'
 import { renderStrip, signalFor } from './strip.js'
-import type { Track } from './track.js'
+import type { Song, Track } from './track.js'
 
 const MORE_PREFIX = 'more:'
 const SIGNAL_LINK_PREFIX = 'astra:signal:v3:'
@@ -40,33 +41,35 @@ function linkButtons(links: ServiceLink[]): ButtonBuilder[] {
   return links.map(({ label, url }) => new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(label).setURL(url))
 }
 
-export function songMessage(track: Track, listener: string, stripColor: string) {
-  const artist = track.artists.join(', ')
-  const name = artist ? `${track.title} by ${artist}` : track.title
+async function songCard(song: Song, heading: string, footer: string, stripColor: string, request?: typeof fetch) {
+  const artist = song.artists.join(', ')
+  const name = artist ? `${song.title} by ${artist}` : song.title
   const text = new TextDisplayBuilder().setContent([
-    `-# ${plain(listener)} is listening to`,
-    `## ${plain(track.title)}`,
-    [artist, track.album].filter((value): value is string => Boolean(value)).map(plain).join(' · '),
-    `-# ${[timeLine(track), track.player].filter(Boolean).join(' · ')}`,
+    `-# ${heading}`,
+    `## ${plain(song.title)}`,
+    [artist, song.album].filter((value): value is string => Boolean(value)).map(plain).join(' · '),
+    footer && `-# ${footer}`,
   ].filter(Boolean).join('\n'))
 
+  const cover = isDeezerCover(song.artworkUrl) ? await downloadCover(song.artworkUrl, request) : null
+  const artworkUrl = isDeezerCover(song.artworkUrl) ? cover && 'attachment://cover.jpg' : song.artworkUrl
   const card = new ContainerBuilder()
-  if (track.artworkUrl) {
+  if (artworkUrl) {
     card.addSectionComponents(new SectionBuilder()
       .addTextDisplayComponents(text)
       .setThumbnailAccessory(new ThumbnailBuilder()
-        .setURL(track.artworkUrl)
-        .setDescription(`Cover of ${track.album ?? track.title}`.slice(0, 256))))
+        .setURL(artworkUrl)
+        .setDescription(`Cover of ${song.album ?? song.title}`.slice(0, 256))))
   } else {
     card.addTextDisplayComponents(text)
   }
 
-  const signal = signalFor(track)
+  const signal = signalFor(song)
   card.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder()
     .setURL('attachment://signal.png')
     .setDescription(`Astra Signal for ${name}`.slice(0, 256))))
   card.addActionRowComponents(new ActionRowBuilder<ButtonBuilder>().addComponents(
-    ...linkButtons(mainLinks(track)),
+    ...linkButtons(mainLinks(song)),
     // The button carries the Signal itself, so it keeps working after a restart.
     new ButtonBuilder()
       .setStyle(ButtonStyle.Secondary)
@@ -77,8 +80,33 @@ export function songMessage(track: Track, listener: string, stripColor: string) 
   return {
     flags: MessageFlags.IsComponentsV2 as const,
     components: [card],
-    files: [new AttachmentBuilder(renderStrip(signal, stripColor), { name: 'signal.png' })],
+    files: [
+      new AttachmentBuilder(renderStrip(signal, stripColor), { name: 'signal.png' }),
+      ...(cover ? [new AttachmentBuilder(cover, { name: 'cover.jpg' })] : []),
+    ],
     allowedMentions: { parse: [] },
+  }
+}
+
+export function songMessage(track: Track, listener: string, stripColor: string, request?: typeof fetch) {
+  const footer = [timeLine(track), track.player].filter(Boolean).join(' · ')
+  return songCard(track, `${plain(listener)} is listening to`, footer, stripColor, request)
+}
+
+export function sharedMessage(song: Song, sharer: string, stripColor: string, request?: typeof fetch) {
+  const footer = song.durationSec === null ? '' : clock(song.durationSec)
+  return songCard(song, `${plain(sharer)} shared`, footer, stripColor, request)
+}
+
+/** Search buttons for what the person typed, so a miss still leads somewhere. */
+export function notFoundMessage(text: string, searchFailed: boolean) {
+  const typed = { title: text, artists: [], album: null, artworkUrl: null, durationSec: null, spotifyTrackId: null }
+  return {
+    content: searchFailed
+      ? "My song search isn't answering right now. You can still look for it here:"
+      : `I couldn't find **${plain(text.slice(0, 100))}**. Adding the artist often helps, or look for it here:`,
+    flags: MessageFlags.Ephemeral as const,
+    components: [new ActionRowBuilder<ButtonBuilder>().addComponents(...linkButtons(mainLinks(typed)))],
   }
 }
 

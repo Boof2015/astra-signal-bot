@@ -2,7 +2,7 @@
 
 A Discord bot for sharing music between people on different players and services.
 
-`/song` posts a card for what you're playing, with links to other services and a scannable Astra Signal. It reads your Discord status, so nobody has to link an account. It supports Astra and Spotify so far.
+`/song` posts a card for what you're playing, with links to other services and a scannable Astra Signal. It reads your Discord status, so nobody has to link an account. It supports Astra and Spotify so far. To share anything else, type a name into the command's `search` box and pick a suggestion.
 
 `/capture` is for adding more players. It privately shows what Discord tells the bot about your music and saves the raw data to `captures/`. Only people with Manage Server can see it.
 
@@ -21,7 +21,7 @@ The player needs to be sending to Discord. In Astra, turn on Discord Rich Presen
 
 ## Lookups
 
-When a player leaves out the length, album or cover, the bot searches Deezer's public API for the song and only uses an exact title and artist match.
+The `search` box uses Deezer's public API, and sends it what the person types. The bot also uses it when a player leaves out the length, album or cover, and then only accepts an exact title and artist match.
 
 ## Captures
 

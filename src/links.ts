@@ -1,4 +1,4 @@
-import type { Track } from './track.js'
+import type { Song } from './track.js'
 
 export interface ServiceLink {
   label: string
@@ -18,8 +18,8 @@ export function plainTitle(title: string): string {
   return plain || title
 }
 
-export function searchQuery(track: Track): string {
-  return [plainTitle(track.title), track.artists[0]].filter(Boolean).join(' ')
+export function searchQuery(song: Song): string {
+  return [plainTitle(song.title), song.artists[0]].filter(Boolean).join(' ')
 }
 
 function search(base: string, query: string): string {
@@ -32,13 +32,13 @@ function search(base: string, query: string): string {
   return url
 }
 
-export function mainLinks(track: Track): ServiceLink[] {
-  const query = searchQuery(track)
+export function mainLinks(song: Song): ServiceLink[] {
+  const query = searchQuery(song)
   return [
     {
       label: 'Spotify',
-      url: track.spotifyTrackId
-        ? `https://open.spotify.com/track/${track.spotifyTrackId}`
+      url: song.spotifyTrackId
+        ? `https://open.spotify.com/track/${song.spotifyTrackId}`
         : search('https://open.spotify.com/search/', query),
     },
     { label: 'Apple Music', url: search('https://music.apple.com/us/search?term=', query) },

@@ -1,15 +1,19 @@
 import { ActivityType, type GatewayActivity } from 'discord.js'
 
-export interface Track {
-  player: 'Astra' | 'Spotify'
-  state: 'playing' | 'paused' | 'loading'
+export interface Song {
   title: string
   artists: string[]
   album: string | null
   artworkUrl: string | null
-  positionSec: number | null
   durationSec: number | null
   spotifyTrackId: string | null
+}
+
+/** A song someone is playing right now. */
+export interface Track extends Song {
+  player: 'Astra' | 'Spotify'
+  state: 'playing' | 'paused' | 'loading'
+  positionSec: number | null
 }
 
 // The application Astra publishes under: astra/src/main/services/discordRpc.ts
