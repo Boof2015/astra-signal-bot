@@ -1,0 +1,46 @@
+{
+  "capturedAt": 1798307094871,
+  "activities": [
+    {
+      "type": 2,
+      "timestamps": {
+        "start": 1798307070377,
+        "end": 1798307305377
+      },
+      "sync_id": "4uEOvleYfVKdpkJhi1RM1j",
+      "state": "Moe Shop; zeroth; Hatsune Miku; Aoide",
+      "party": {
+        "id": "spotify:USER"
+      },
+      "official_game_id": null,
+      "name": "Spotify",
+      "id": "spotify:1",
+      "flags": 48,
+      "details": "CMYK",
+      "created_at": 1798307070767,
+      "content_classification": {
+        "loaded": true,
+        "data": null
+      },
+      "assets": {
+        "large_text": "U (:1.0)",
+        "large_image": "spotify:ab67616d0000b273aae1b4952eda812069f1b80c"
+      }
+    }
+  ],
+  "track": {
+    "player": "Spotify",
+    "state": "playing",
+    "title": "CMYK",
+    "artists": [
+      "Moe Shop",
+      "zeroth",
+      "Hatsune Miku",
+      "Aoide"
+    ],
+    "album": "U (:1.0)",
+    "durationSec": 235,
+    "positionSec": 24,
+    "spotifyTrackId": "4uEOvleYfVKdpkJhi1RM1j"
+  }
+}

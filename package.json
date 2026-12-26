@@ -1,0 +1,26 @@
+{
+  "name": "astra-signal-bot",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Discord bot for sharing music between people on different players and services",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build --silent && node --test dist/test/*.test.js",
+    "start": "npm run build --silent && node dist/src/index.js"
+  },
+  "dependencies": {
+    "@boof2015/astra-signal": "0.3.1",
+    "discord.js": "14.27.0",
+    "pngjs": "7.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.1.2",
+    "@types/pngjs": "6.0.5",
+    "typescript": "7.0.2"
+  }
+}

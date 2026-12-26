@@ -1,0 +1,72 @@
+{
+  "capturedAt": 1798307167252,
+  "activities": [
+    {
+      "type": 2,
+      "timestamps": {
+        "start": 1798307083711,
+        "end": 1798307318711
+      },
+      "sync_id": "4uEOvleYfVKdpkJhi1RM1j",
+      "state": "Moe Shop; zeroth; Hatsune Miku; Aoide",
+      "party": {
+        "id": "spotify:USER"
+      },
+      "official_game_id": null,
+      "name": "Spotify",
+      "id": "spotify:1",
+      "flags": 48,
+      "details": "CMYK",
+      "created_at": 1798307163928,
+      "content_classification": {
+        "loaded": true,
+        "data": null
+      },
+      "assets": {
+        "large_text": "U (:1.0)",
+        "large_image": "spotify:ab67616d0000b273aae1b4952eda812069f1b80c"
+      }
+    },
+    {
+      "type": 2,
+      "status_display_type": 2,
+      "state_url": "https://music.youtube.com/search?q=oniryuichi%2C%20Tanger",
+      "state": "Paused • oniryuichi, Tanger",
+      "platform": "desktop",
+      "official_game_id": null,
+      "name": "Astra",
+      "id": "6f40a8913725f0cd",
+      "details_url": "https://music.youtube.com/search?q=wrong%20type%20oniryuichi%2C%20Tanger",
+      "details": "wrong type",
+      "created_at": 1798307141690,
+      "content_classification": {
+        "loaded": true,
+        "data": null
+      },
+      "assets": {
+        "small_url": "https://github.com/Boof2015/astra",
+        "small_text": "Astra",
+        "small_image": "mp:external/V0MSLPyOT7eBotK_X8CxjfX3JX8taE5W1zBKaEn_siM/%3Fsize%3D512/https/cdn.discordapp.com/app-assets/1471059486100815915/1514803544304254976.png",
+        "large_url": "https://music.youtube.com/search?q=YIPPEEEE%20oniryuichi",
+        "large_text": "FLAC • 16-bit • 44.1kHz",
+        "large_image": "mp:external/nVBT4ekwjOM1sve66Ui45n4KoF-o83SK4I-O5nPkWuY/https/coverartarchive.org/release/c1f4a211-3a7e-4b0b-988c-b8779c9aa670/45885637296-500.jpg"
+      },
+      "application_id": "1471059486100815915"
+    }
+  ],
+  "track": {
+    "player": "Spotify",
+    "state": "playing",
+    "title": "CMYK",
+    "artists": [
+      "Moe Shop",
+      "zeroth",
+      "Hatsune Miku",
+      "Aoide"
+    ],
+    "album": "U (:1.0)",
+    "durationSec": 235,
+    "positionSec": 84,
+    "spotifyTrackId": "4uEOvleYfVKdpkJhi1RM1j"
+  }
+}
