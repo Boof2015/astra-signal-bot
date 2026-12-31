@@ -1,16 +1,29 @@
 import { readFileSync } from 'node:fs'
+import type { GatewayActivity } from 'discord.js'
 
-const { players } = JSON.parse(
+const { players, notMusic } = JSON.parse(
   readFileSync(new URL('../../assets/music-presence-players.json', import.meta.url), 'utf8'),
-) as { players: Record<string, string> }
+) as { players: Record<string, string>; notMusic: string[] }
 
 const PLAYERS = new Map(Object.entries(players))
-// Used when someone shows "Listening to Music" instead of the player's name.
-// github.com/music-presence/media-players: src/extra/discord/content_types.yaml
-const UNNAMED = new Set(['1205619376275980288', '1385945536808615976', '1385945728257359952'])
+const NOT_MUSIC = new Set(notMusic)
+const OWN_IMAGE = /\/https\/(live\.musicpresence\.app|proxy\.musicpresence\.io)\//
 
-/** Music Presence publishes under a different application for every player. Null if it isn't one of them. */
-export function musicPresencePlayer(applicationId: string | undefined): string | null {
-  if (!applicationId) return null
-  return PLAYERS.get(applicationId) ?? (UNNAMED.has(applicationId) ? 'Music Presence' : null)
+/**
+ * The player's name, or null if this isn't music from Music Presence.
+ * It publishes under a different application for every player, and people can use their own
+ * for custom text. Its images give those away.
+ */
+export function musicPresencePlayer({ application_id: id, assets }: GatewayActivity): string | null {
+  if (!id || NOT_MUSIC.has(id)) return null
+  const known = PLAYERS.get(id)
+  if (known) return known
+  return [assets?.large_image, assets?.small_image].some((image) => image && OWN_IMAGE.test(image))
+    ? 'Music Presence'
+    : null
+}
+
+/** Only visible if the person kept the paused icon on. */
+export function isMusicPresencePaused({ assets }: GatewayActivity): boolean {
+  return /\/https\/live\.musicpresence\.app\/v\d+\/static\/paused\./.test(assets?.small_image ?? '')
 }

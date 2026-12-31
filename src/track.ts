@@ -1,5 +1,5 @@
 import { ActivityType, type GatewayActivity } from 'discord.js'
-import { musicPresencePlayer } from './musicPresence.js'
+import { isMusicPresencePaused, musicPresencePlayer } from './musicPresence.js'
 
 export interface Song {
   title: string
@@ -127,23 +127,24 @@ function readAstra(activity: GatewayActivity, now: number): Track | null {
 
 /** Reads Music Presence's default layout. People can rearrange it, which nothing in the activity reveals. */
 function readMusicPresence(activity: GatewayActivity, now: number): Track | null {
-  const player = musicPresencePlayer(activity.application_id)
+  const player = musicPresencePlayer(activity)
   if (!player || activity.type === ActivityType.Watching) return null
   const title = clean(activity.details)
   if (!title) return null
   // "by" in front of the artist is one of its settings.
   const artist = clean(activity.state)?.replace(/^by /, '')
   const time = timing(activity, now)
+  const paused = isMusicPresencePaused(activity)
   return {
     player,
-    state: 'playing',
+    state: paused ? 'paused' : 'playing',
     title,
     artists: artist ? [artist] : [],
     album: clean(activity.assets?.large_text),
     artworkUrl: artworkUrl(activity),
     ...time,
     // Without an end, the start can also be when the song was paused.
-    positionSec: time.durationSec === null ? null : time.positionSec,
+    positionSec: paused || time.durationSec === null ? null : time.positionSec,
     spotifyTrackId: null,
   }
 }

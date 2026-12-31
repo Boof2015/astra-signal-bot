@@ -97,7 +97,7 @@ test("does not mistake a player's logo for cover art", () => {
   assert.equal(findTrack([astra({ assets: { large_image } })], NOW)?.artworkUrl, null)
 })
 
-// Built from Music Presence's documentation, not from a real capture yet.
+// Edge cases the real capture below doesn't cover, built from Music Presence's documentation.
 const musicPresence = (fields: object = {}): GatewayActivity => activity({
   name: 'TIDAL',
   type: 2,
@@ -123,6 +123,22 @@ test('reads any player Music Presence knows', () => {
   assert.equal(player('1205619376275980288'), 'Music Presence')
   assert.equal(player('1292142821482172506'), undefined, 'podcasts are not songs')
   assert.equal(player('123456789012345678'), undefined)
+})
+
+test('recognizes Music Presence behind custom text by its images', () => {
+  const images = (large_image: string, small_image?: string, application_id = '123456789012345678'): string | undefined =>
+    findTrack([musicPresence({ application_id, assets: { large_image, small_image } })], NOW)?.player
+  assert.equal(images('mp:external/a/https/proxy.musicpresence.io/v0/b'), 'Music Presence')
+  assert.equal(images('mp:external/x', 'mp:external/a/%3F0/https/live.musicpresence.app/v3/static/playing.128.png'), 'Music Presence')
+  assert.equal(images('mp:external/x', 'mp:external/a/https/example.com/icon.png'), undefined)
+  assert.equal(images('mp:external/a/https/proxy.musicpresence.io/v0/b', undefined, '1292142821482172506'), undefined, 'podcasts are not songs')
+})
+
+test('reads paused Music Presence songs from the paused icon', () => {
+  const small_image = 'mp:external/a/%3F0/https/live.musicpresence.app/v3/static/paused.128.png'
+  const paused = findTrack([musicPresence({ assets: { large_image: 'mp:external/x', small_image } })], NOW)
+  assert.deepEqual([paused?.state, paused?.positionSec], ['paused', null])
+  assert.equal(findTrack([musicPresence({ created_at: NOW, assets: { small_image } }), spotify()], NOW)?.title, 'luther (with sza)')
 })
 
 test('handles the Music Presence settings that can be told apart', () => {
@@ -162,4 +178,9 @@ test('reads the real captures', () => {
   assert.deepEqual(capture('astra-paused'), { ...WRONG_TYPE, state: 'paused', positionSec: null, durationSec: null })
   assert.deepEqual(capture('spotify-playing'), { ...CMYK, positionSec: 24 })
   assert.deepEqual(capture('spotify-playing-astra-paused'), { ...CMYK, positionSec: 84 })
+  assert.deepEqual(capture('music-presence-playing'), {
+    player: 'Music Presence', state: 'playing', title: 'несутся часы счастливые (feat. lyolya)', artists: ['Rauf'], album: null,
+    artworkUrl: 'https://media.discordapp.net/external/SIGNATURE/https/proxy.musicpresence.io/v0/COVER',
+    positionSec: 214, durationSec: 216, spotifyTrackId: null,
+  })
 })

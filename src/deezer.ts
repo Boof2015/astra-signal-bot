@@ -2,9 +2,6 @@ import { Agent, get } from 'node:https'
 
 const CACHE_MS = 5 * 60_000
 const CACHE_LIMIT = 500
-const COVER_HOST = 'cdn-images.dzcdn.net'
-const COVER_TIMEOUT_MS = 3_000
-const COVER_MAX_BYTES = 2_000_000
 
 // Node's fetch drops idle connections after a few seconds, and reopening one while
 // someone is typing makes the suggestions feel slow.
@@ -45,20 +42,3 @@ export function cached(request: typeof fetch): typeof fetch {
 }
 
 export const deezerRequest = cached((input, init) => requestOnce(String(input), init?.signal))
-
-/** Discord can't load Deezer's covers by address, so those have to be sent along with the card. */
-export function isDeezerCover(url: string | null): url is string {
-  return url !== null && URL.canParse(url) && new URL(url).hostname === COVER_HOST
-}
-
-export async function downloadCover(url: string, request: typeof fetch = fetch): Promise<Buffer | null> {
-  try {
-    const response = await request(url, { signal: AbortSignal.timeout(COVER_TIMEOUT_MS) })
-    if (!response.ok || !response.headers.get('content-type')?.startsWith('image/jpeg')) return null
-    const cover = Buffer.from(await response.arrayBuffer())
-    return cover.length > 0 && cover.length <= COVER_MAX_BYTES ? cover : null
-  } catch (error) {
-    console.warn(`Cover download failed: ${(error as Error).message}`)
-    return null
-  }
-}

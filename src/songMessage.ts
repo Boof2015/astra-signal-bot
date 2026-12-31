@@ -13,7 +13,7 @@ import {
   ThumbnailBuilder,
 } from 'discord.js'
 import { encodeSignalLink } from '@boof2015/astra-signal'
-import { downloadCover, isDeezerCover } from './deezer.js'
+import { downloadCover, mustAttach } from './covers.js'
 import { mainLinks, moreLinks, type ServiceLink } from './links.js'
 import { renderStrip, signalFor } from './strip.js'
 import type { Song, Track } from './track.js'
@@ -51,8 +51,8 @@ async function songCard(song: Song, heading: string, footer: string, stripColor:
     footer && `-# ${footer}`,
   ].filter(Boolean).join('\n'))
 
-  const cover = isDeezerCover(song.artworkUrl) ? await downloadCover(song.artworkUrl, request) : null
-  const artworkUrl = isDeezerCover(song.artworkUrl) ? cover && 'attachment://cover.jpg' : song.artworkUrl
+  const cover = mustAttach(song.artworkUrl) ? await downloadCover(song.artworkUrl, request) : null
+  const artworkUrl = mustAttach(song.artworkUrl) ? cover && `attachment://${cover.name}` : song.artworkUrl
   const card = new ContainerBuilder()
   if (artworkUrl) {
     card.addSectionComponents(new SectionBuilder()
@@ -82,7 +82,7 @@ async function songCard(song: Song, heading: string, footer: string, stripColor:
     components: [card],
     files: [
       new AttachmentBuilder(renderStrip(signal, stripColor), { name: 'signal.png' }),
-      ...(cover ? [new AttachmentBuilder(cover, { name: 'cover.jpg' })] : []),
+      ...(cover ? [new AttachmentBuilder(cover.data, { name: cover.name })] : []),
     ],
     allowedMentions: { parse: [] },
   }

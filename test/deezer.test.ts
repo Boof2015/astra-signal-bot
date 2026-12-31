@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { cached, isDeezerCover } from '../src/deezer.js'
+import { mustAttach } from '../src/covers.js'
+import { cached } from '../src/deezer.js'
 import { sharedMessage } from '../src/songMessage.js'
 import type { Song } from '../src/track.js'
 
@@ -23,6 +24,14 @@ test('sends Deezer covers along with the card', async () => {
   assert.deepEqual(files, ['signal.png', 'cover.jpg'])
 })
 
+test('sends Music Presence covers along too, because they disappear', async () => {
+  const artworkUrl = 'https://media.discordapp.net/external/abc/https/proxy.musicpresence.io/v0/a/b/c'
+  const { json, files } = await card({ ...song, artworkUrl }, image('image/png'))
+  assert.match(json, /attachment:\/\/cover\.png/)
+  assert.doesNotMatch(json, /proxy\.musicpresence/)
+  assert.deepEqual(files, ['signal.png', 'cover.png'])
+})
+
 test('leaves the cover out when it cannot be downloaded', async () => {
   for (const request of [never, image('text/html')]) {
     const { json, files } = await card(song, request)
@@ -34,8 +43,9 @@ test('leaves the cover out when it cannot be downloaded', async () => {
 test('never downloads covers from anywhere else', async () => {
   const spotify = 'https://i.scdn.co/image/ab67'
   assert.match((await card({ ...song, artworkUrl: spotify }, never)).json, new RegExp(spotify))
-  assert.equal(isDeezerCover('https://cdn-images.dzcdn.net.evil.test/a.jpg'), false)
-  assert.equal(isDeezerCover('not a url'), false)
+  assert.equal(mustAttach('https://cdn-images.dzcdn.net.evil.test/a.jpg'), false)
+  assert.equal(mustAttach('https://evil.test/https/proxy.musicpresence.io/v0/a'), false)
+  assert.equal(mustAttach('not a url'), false)
 })
 
 test('remembers answers but not errors', async () => {

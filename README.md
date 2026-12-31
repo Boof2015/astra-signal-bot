@@ -39,9 +39,9 @@ The `search` box uses Deezer's public API, and sends it what the person types. T
 
 ## Music Presence
 
-Music Presence uses a separate Discord application for every player, so the bot recognizes them from a list in `assets/music-presence-players.json`. Run `npm run update-players` to pick up players added since. The list comes from [music-presence/media-players](https://github.com/music-presence/media-players) (MIT).
+Music Presence uses a separate Discord application for every player, so the bot gets their names from a list in `assets/music-presence-players.json`. Run `npm run update-players` to pick up players added since. The list comes from [music-presence/media-players](https://github.com/music-presence/media-players) (MIT).
 
-The bot expects the default layout: title, then artist, then album. If someone swaps or combines those lines, the card shows them that way too. It can't recognize people who use their own application ID for custom text.
+The bot expects the default layout: title, then artist, then album. If someone swaps or combines those lines, the card shows them that way too. Paused songs are only recognized by Music Presence's paused icon, so they look like they're playing for anyone who turned that off.
 
 ## Captures
 

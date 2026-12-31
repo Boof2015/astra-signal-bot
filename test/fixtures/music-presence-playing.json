@@ -1,0 +1,33 @@
+{
+  "capturedAt": 1798760761026,
+  "activities": [
+    {
+      "type": 2,
+      "timestamps": {
+        "start": 1798760547000,
+        "end": 1798760763000
+      },
+      "status_display_type": 2,
+      "state": "Rauf",
+      "platform": "desktop",
+      "official_game_id": null,
+      "name": "Music",
+      "id": "de5db42fea802032",
+      "details": "несутся часы счастливые (feat. lyolya)",
+      "created_at": 1798760593838,
+      "content_classification": {
+        "loaded": true,
+        "data": null
+      },
+      "buttons": [
+        "Get this status"
+      ],
+      "assets": {
+        "small_text": "Playing",
+        "small_image": "mp:external/9_Pug-kJFoIFBdK7wrxI4tr3J_8To68BCGGT0zmyCUY/%3F0/https/live.musicpresence.app/v3/static/playing.128.png",
+        "large_image": "mp:external/SIGNATURE/https/proxy.musicpresence.io/v0/COVER"
+      },
+      "application_id": "1205619376275980288"
+    }
+  ]
+}
