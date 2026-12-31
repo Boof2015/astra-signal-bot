@@ -1,4 +1,5 @@
 import type { GatewayActivity } from 'discord.js'
+import type { OptOuts } from './optOuts.js'
 import type { PresenceStore } from './presenceStore.js'
 
 export interface Place {
@@ -22,4 +23,14 @@ export function activitiesToShare(
   // This respects people who hide their activity in this server.
   if (place.botIsHere) return presences.inGuild(place.guildId, userId)
   return place.personIsHere ? presences.anywhere(userId) : 'not a member'
+}
+
+/** What /capture may save about someone else: only what this server can see, and nothing if they opted out. */
+export function activitiesToCapture(
+  presences: PresenceStore,
+  optOuts: Pick<OptOuts, 'has'>,
+  guildId: string,
+  userId: string,
+): GatewayActivity[] | 'opted out' {
+  return optOuts.has(userId) ? 'opted out' : presences.inGuild(guildId, userId)
 }

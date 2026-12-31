@@ -6,7 +6,7 @@ A Discord bot for sharing music between people on different players and services
 
 To share what someone else is playing, use the command's `user` box, or right-click them and choose **Apps > Share their song**. The card says who shared it and how to turn this off, which anyone can do for themselves with `/sharing`. That applies in every server. The bot keeps the user IDs of people who did in `data/opted-out.json`, so back that file up if you move the bot.
 
-`/capture` is for adding more players. It privately shows what Discord tells the bot about your music and saves the raw data to `data/captures/`. It only exists in the server set as `DISCORD_GUILD_ID`, for people with Manage Server.
+`/capture` is for adding more players. It privately shows what Discord tells the bot about your music, or someone else's with its `user` box, and saves the raw data to `data/captures/`. It only exists in the server set as `DISCORD_GUILD_ID`, for people with Manage Server.
 
 ## Where it works
 
@@ -39,7 +39,7 @@ The `search` box uses Deezer's public API, and sends it what the person types. T
 
 ## Captures
 
-Only the person running `/capture` is captured. Their user ID, Discord session and custom status are left out, and Git ignores the folder.
+A capture holds everything on the person's Discord activity at that moment, including games, except their custom status. Their user ID and Discord session are left out too, and Git ignores the folder. Someone else is only captured as your server sees them, and not at all if they used `/sharing` to block others.
 
 ## Deploy with Docker
 

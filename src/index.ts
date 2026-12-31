@@ -22,7 +22,7 @@ import { describe, describeOther } from './describe.js'
 import { fillGaps, findSong, suggest } from './lookup.js'
 import { OptOuts } from './optOuts.js'
 import { PresenceStore } from './presenceStore.js'
-import { activitiesToShare } from './shareRules.js'
+import { activitiesToCapture, activitiesToShare } from './shareRules.js'
 import { isMoreButton, moreMessage, notFoundMessage, sharedMessage, songMessage } from './songMessage.js'
 import { findTrack, type Song } from './track.js'
 
@@ -87,7 +87,10 @@ const commands = [
 const homeCommands = [
   new SlashCommandBuilder()
     .setName('capture')
-    .setDescription('Testing: privately show and save what Discord tells the bot about your music')
+    .setDescription('Testing: privately show and save what Discord tells the bot about the music you or someone plays')
+    .addUserOption((option) => option
+      .setName('user')
+      .setDescription('Capture this person instead of you'))
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .toJSON(),
 ]
@@ -215,10 +218,19 @@ async function shareOwnOrSearch(interaction: CommandInteraction, text?: string):
 }
 
 async function capture(interaction: ChatInputCommandInteraction): Promise<void> {
-  const activities = presences.anywhere(interaction.user.id)
+  const user = interaction.options.getUser('user') ?? interaction.user
+  const isSelf = user.id === interaction.user.id
+  const activities = isSelf
+    ? presences.anywhere(user.id)
+    : activitiesToCapture(presences, optOuts, interaction.guildId!, user.id)
+  if (activities === 'opted out') {
+    await interaction.reply({ content: describeOther(user.displayName, activities), flags: MessageFlags.Ephemeral })
+    return
+  }
   const track = findTrack(activities)
-  const name = await saveCapture('data/captures', activities, track, interaction.user.id)
-  await interaction.reply({ content: describe(track, activities, name), flags: MessageFlags.Ephemeral })
+  const name = await saveCapture('data/captures', activities, track, user.id)
+  const content = isSelf || name ? describe(track, activities, name) : describeOther(user.displayName, 'nothing to capture')
+  await interaction.reply({ content, flags: MessageFlags.Ephemeral })
 }
 
 async function showMore(interaction: ButtonInteraction): Promise<void> {

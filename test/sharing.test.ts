@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { describeOther } from '../src/describe.js'
 import { PresenceStore } from '../src/presenceStore.js'
-import { activitiesToShare } from '../src/shareRules.js'
+import { activitiesToCapture, activitiesToShare } from '../src/shareRules.js'
 import { OptOuts } from '../src/optOuts.js'
 import { songMessage } from '../src/songMessage.js'
 import type { Track } from '../src/track.js'
@@ -76,6 +76,7 @@ test('reveals nothing else about someone who cannot be shared', () => {
   assert.equal(describeOther('theo', 'opted out'), '**theo** has turned off sharing by other people.')
   assert.match(describeOther('theo', 'no music'), /isn't showing me any music I can read for \*\*theo\*\*/)
   assert.match(describeOther('theo', 'not a member'), /doesn't seem to be in this server/)
+  assert.match(describeOther('theo', 'nothing to capture'), /anything \*\*theo\*\* is playing in this server/)
 })
 
 test("shares someone else's music only in a server they are in", () => {
@@ -93,4 +94,15 @@ test("shares someone else's music only in a server they are in", () => {
   assert.equal(share(null, false, false), 'not a server')
   // The bot is here and Discord shows nothing, so activity from another server must not leak in.
   assert.deepEqual(share('hidden', true, true), [])
+})
+
+test('captures someone else only as this server sees them, and never after they opted out', () => {
+  const gateway = new EventEmitter()
+  const store = new PresenceStore(gateway)
+  const playing = [{ name: 'Some new player', type: 2 }]
+  gateway.emit('PRESENCE_UPDATE', { guild_id: 'home', user: { id: 'theo' }, activities: playing })
+  const nobody = new Set<string>()
+  assert.deepEqual(activitiesToCapture(store, nobody, 'home', 'theo'), playing)
+  assert.deepEqual(activitiesToCapture(store, nobody, 'elsewhere', 'theo'), [])
+  assert.equal(activitiesToCapture(store, new Set(['theo']), 'home', 'theo'), 'opted out')
 })

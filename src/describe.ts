@@ -44,7 +44,7 @@ export function describe(
   ].join('\n')
 }
 
-type Reason = 'opted out' | 'not a server' | 'not a member' | 'no music' | 'maybe unseen'
+type Reason = 'opted out' | 'not a server' | 'not a member' | 'no music' | 'maybe unseen' | 'nothing to capture'
 
 /** Says no more than that about someone else, even if Discord shows them doing something. */
 export function describeOther(name: string, reason: Reason): string {
@@ -55,5 +55,6 @@ export function describeOther(name: string, reason: Reason): string {
     case 'not a member': return `${person} doesn't seem to be in this server, so I can't share their music here.`
     case 'no music': return `Discord isn't showing me any music I can read for ${person} right now.`
     case 'maybe unseen': return `I can't see any music for ${person} right now. I only see people who are also in a server I've been added to.`
+    case 'nothing to capture': return `Discord isn't showing me anything ${person} is playing in this server. They may be invisible, have activity sharing off, or use a player that doesn't send to Discord.`
   }
 }
