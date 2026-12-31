@@ -11,7 +11,8 @@
     "build": "tsc -p tsconfig.json",
     "check": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build --silent && node --test dist/test/*.test.js",
-    "start": "npm run build --silent && node dist/src/index.js"
+    "start": "npm run build --silent && node dist/src/index.js",
+    "update-players": "node scripts/update-players.mjs"
   },
   "dependencies": {
     "@boof2015/astra-signal": "0.3.1",

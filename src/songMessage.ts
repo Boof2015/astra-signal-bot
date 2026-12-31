@@ -99,7 +99,7 @@ export async function songMessage(
   stripColor: string,
   sharedBy: SharedBy | null = null,
 ) {
-  const footer = [timeLine(track), track.player].filter(Boolean).join(' · ')
+  const footer = [timeLine(track), plain(track.player)].filter(Boolean).join(' · ')
   const heading = `${plain(listener)} is listening to${sharedBy ? ` · shared by ${plain(sharedBy.name)}` : ''}`
   const message = await songCard(track, heading, footer, stripColor)
   if (sharedBy) {

@@ -22,7 +22,7 @@ export async function saveCapture(
 ): Promise<string | null> {
   const safe = anonymize(activities, userId)
   if (safe.length === 0) return null
-  const label = track ? `${track.player.toLowerCase()}-${track.state}` : 'unrecognized'
+  const label = track ? `${track.player.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${track.state}` : 'unrecognized'
   const name = `${now.toISOString().replace(/[:.]/g, '-')}-${label}.json`
   await mkdir(directory, { recursive: true })
   await writeFile(

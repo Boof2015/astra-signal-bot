@@ -68,6 +68,11 @@ test('captures leave out the user, session and custom status', async () => {
     assert.doesNotMatch(text, new RegExp(`${USER}|secret|private thoughts`))
     assert.match(text, /"name": "Foo"/)
     assert.equal(await saveCapture(directory, [custom], null, USER), null)
+    const track = {
+      title: 'x', artists: [], album: null, artworkUrl: null, durationSec: null, spotifyTrackId: null,
+      player: '../QQ音乐 re:AMP', state: 'playing' as const, positionSec: null,
+    }
+    assert.match((await saveCapture(directory, [listening], track, USER))!, /Z--qq-re-amp-playing\.json$/)
   } finally {
     await rm(directory, { recursive: true })
   }

@@ -97,6 +97,46 @@ test("does not mistake a player's logo for cover art", () => {
   assert.equal(findTrack([astra({ assets: { large_image } })], NOW)?.artworkUrl, null)
 })
 
+// Built from Music Presence's documentation, not from a real capture yet.
+const musicPresence = (fields: object = {}): GatewayActivity => activity({
+  name: 'TIDAL',
+  type: 2,
+  application_id: '1246943204411179120',
+  created_at: NOW - 5_000,
+  details: 'Archangel',
+  state: 'Burial',
+  timestamps: { start: NOW - 102_000, end: NOW + 136_000 },
+  assets: { large_image: 'mp:external/x', large_text: 'Untrue' },
+  ...fields,
+})
+
+test('reads any player Music Presence knows', () => {
+  assert.deepEqual(findTrack([musicPresence()], NOW), {
+    player: 'TIDAL', state: 'playing', title: 'Archangel', artists: ['Burial'], album: 'Untrue',
+    artworkUrl: 'https://media.discordapp.net/external/x',
+    positionSec: 102, durationSec: 238, spotifyTrackId: null,
+  })
+  const player = (application_id: string): string | undefined =>
+    findTrack([musicPresence({ application_id })], NOW)?.player
+  assert.equal(player('1247651846936596540'), 'Spotify')
+  assert.equal(player('1478330755825275021'), 'Astra')
+  assert.equal(player('1205619376275980288'), 'Music Presence')
+  assert.equal(player('1292142821482172506'), undefined, 'podcasts are not songs')
+  assert.equal(player('123456789012345678'), undefined)
+})
+
+test('handles the Music Presence settings that can be told apart', () => {
+  assert.deepEqual(findTrack([musicPresence({ state: 'by Burial' })], NOW)?.artists, ['Burial'])
+  assert.deepEqual(findTrack([musicPresence({ state: undefined })], NOW)?.artists, [])
+  assert.equal(findTrack([musicPresence({ details: undefined })], NOW), null)
+  assert.equal(findTrack([musicPresence({ type: 3 })], NOW), null)
+  // This could be how long it has been paused, so no time is claimed.
+  const noEnd = findTrack([musicPresence({ timestamps: { start: NOW - 9_000 } })], NOW)
+  assert.deepEqual([noEnd?.positionSec, noEnd?.durationSec], [null, null])
+  const large_image = 'mp:external/abc/https/live.musicpresence.app/v4/icons/tidal.png'
+  assert.equal(findTrack([musicPresence({ assets: { large_image } })], NOW)?.artworkUrl, null)
+})
+
 // Real presences recorded with /song.
 function capture(name: string): ReturnType<typeof findTrack> {
   const { activities, capturedAt } = JSON.parse(readFileSync(`test/fixtures/${name}.json`, 'utf8')) as {

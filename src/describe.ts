@@ -21,7 +21,7 @@ export function describe(
       `**Album:** ${track.album ? plain(track.album) : 'not sent'}`,
       `**Time:** ${time ?? 'not sent'}`,
       `**Artwork:** ${track.artworkUrl ? `[open](${track.artworkUrl})` : 'not sent'}`,
-      `**Player:** ${track.player} (${track.state})`,
+      `**Player:** ${plain(track.player)} (${track.state})`,
       ...(track.spotifyTrackId ? [`**Spotify track:** \`${track.spotifyTrackId}\``] : []),
     ].join('\n') + saved
   }
